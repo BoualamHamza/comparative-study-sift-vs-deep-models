@@ -201,13 +201,17 @@ Headline takeaways:
 
 ### 5.2 SIFT pipeline
 
-> **Placeholder — SIFT results.** Fill in from the notebook:
->
-> - Final test accuracy (best vocabulary size).
-> - Confusion matrix — `plots/SIFT_approach/sift_confusion_matrix_test.png`
-> - Per-class metrics — `plots/SIFT_approach/sift_metrics_per_class_test.png`
+**Placeholder — SIFT results.** Fill in from the notebook:
 
-Expected qualitative behaviour: SIFT performs reasonably on categories with distinctive local texture (e.g. *Watches*, *Computers*) and struggles on categories defined by overall shape/material where local keypoints are not discriminative (e.g. *Home Decor* vs *Home Furnishing*).
+- Final test accuracy (best vocabulary size) is approximatly 16%.
+- Confusion matrix — (plots/SIFT_approach/sift_confusion_matrix_test.png)
+<p align="center">
+  <img src="plots/SIFT_approach/sift_confusion_matrix_test.png" alt="ConvNeXt architecture" width="800">
+</p> 
+- Per-class metrics
+<p align="center">
+  <img src="plots/SIFT_approach/sift_metrics_per_class_test.png" alt="ConvNeXt architecture" width="800">
+</p> 
 
 ### 5.3 VGG16
 
