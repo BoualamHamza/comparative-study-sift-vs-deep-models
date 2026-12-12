@@ -1,4 +1,5 @@
-# Notebooks were run with Python 3.12 and TensorFlow 2.19 (Keras 3).
+# Notebooks 02 and 03 were run with Python 3.12 and TensorFlow 2.19 (Keras 3);
+# notebook 01 was last run with Python 3.13 and OpenCV 5.1.
 numpy
 pandas
 matplotlib

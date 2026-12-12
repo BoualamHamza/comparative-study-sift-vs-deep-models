@@ -10,7 +10,7 @@ For both CNNs only the head is trained (about 130k to 200k parameters). The back
 
 ## Results
 
-Top-1 accuracy on the held-out test set (210 images, 30 per class). With so few test images, one image is worth about half a point, so I've added 95% confidence intervals (Wilson).
+Top-1 accuracy on the same held-out test set for every model (210 images, 30 per class). With so few test images, one image is worth about half a point, so I've added 95% confidence intervals (Wilson).
 
 | Model | Test accuracy | 95% CI |
 | --- | --- | --- |
@@ -18,35 +18,34 @@ Top-1 accuracy on the held-out test set (210 images, 30 per class). With so few 
 | ConvNeXt-Tiny, lower learning rate (A3) | 88.1% | 83.0 – 91.8 |
 | ConvNeXt-Tiny, no augmentation (A1) | 86.2% | 80.9 – 90.2 |
 | VGG16, best of 4 runs | 79.0% | 73.0 – 84.0 |
-| SIFT + BoVW + logistic regression | 16.2%\* | 11.8 – 21.8 |
+| SIFT + BoVW + logistic regression | 39.5% | 33.2 – 46.3 |
 | *Random guessing* | *14.3%* | |
-
-\* Not a real result: there's a bug in the SIFT notebook, see [below](#the-sift-number-is-a-bug).
 
 What I take away from this:
 
+- **Hand-crafted features are far behind.** SIFT + bag of visual words gets 39.5%. That's almost three times chance, but only half of what a frozen VGG16 gets with no tuning at all.
 - **ConvNeXt-Tiny is clearly better than VGG16**, by about 11 points, and the intervals don't overlap. Both use the same head, a similar number of trainable parameters and the same data, so the gap comes from the pretrained features.
 - **The three ConvNeXt variants are basically tied.** They're 8 images apart at most, the intervals overlap heavily, and all three sit at about 90% on the validation set. I wouldn't claim that augmentation "won" on the strength of one run.
-- **Most remaining errors come from the data, not the model.** Every model confuses the same three classes (Baby Care, Home Furnishing, Home Decor), and many of those products really are ambiguous. More on that below.
+- **Most remaining errors come from the data, not the model.** Every CNN confuses the same three classes (Baby Care, Home Furnishing, Home Decor), and many of those products really are ambiguous. More on that below.
 
 ### Per-class F1 on the test set
 
-| Class | VGG16 | ConvNeXt A1 | ConvNeXt A2 |
-| --- | --- | --- | --- |
-| Baby Care | 0.64 | 0.81 | 0.85 |
-| Beauty and Personal Care | 0.77 | 0.84 | 0.92 |
-| Computers | 0.74 | 0.87 | 0.87 |
-| Home Decor and Festive Needs | 0.71 | 0.78 | 0.86 |
-| Home Furnishing | 0.71 | 0.85 | 0.92 |
-| Kitchen and Dining | 0.80 | 0.89 | 0.90 |
-| Watches | 0.95 | 1.00 | 0.98 |
-| **Macro average** | **0.76** | **0.86** | **0.90** |
+| Class | SIFT | VGG16 | ConvNeXt A1 | ConvNeXt A2 |
+| --- | --- | --- | --- | --- |
+| Baby Care | 0.27 | 0.64 | 0.81 | 0.85 |
+| Beauty and Personal Care | 0.54 | 0.77 | 0.84 | 0.92 |
+| Computers | 0.40 | 0.74 | 0.87 | 0.87 |
+| Home Decor and Festive Needs | 0.38 | 0.71 | 0.78 | 0.86 |
+| Home Furnishing | 0.38 | 0.71 | 0.85 | 0.92 |
+| Kitchen and Dining | 0.34 | 0.80 | 0.89 | 0.90 |
+| Watches | 0.39 | 0.95 | 1.00 | 0.98 |
+| **Macro average** | **0.39** | **0.76** | **0.86** | **0.90** |
 
 The VGG16 column comes from the last (correctly labelled) evaluation in notebook 02. That evaluation gives 75.7% overall instead of 79.0%; see [caveats](#caveats).
 
-Watches is easy for every model: a watch dial on a white background is hard to mistake. ConvNeXt improves on VGG16 for every class. The biggest gains are on Baby Care and Home Furnishing (+0.21 F1 each), which are exactly the classes VGG16 mixes up.
+Watches is easy for every CNN: a watch dial on a white background is hard to mistake. SIFT, on the other hand, gets only 9 of the 30 watches right (more on why below). ConvNeXt improves on VGG16 for every class. The biggest gains are on Baby Care and Home Furnishing (+0.21 F1 each), which are exactly the classes VGG16 mixes up.
 
-### Where the models go wrong
+### Where the CNNs go wrong
 
 <p align="center">
   <img src="plots/vgg16/vgg16_confusion_matrix_test.png" alt="VGG16 confusion matrix on the test set" width="49%">
@@ -54,7 +53,7 @@ Watches is easy for every model: a watch dial on a white background is hard to m
 </p>
 <p align="center"><em>Left: VGG16. Right: ConvNeXt-Tiny A2. Rows are true classes, columns are predictions.</em></p>
 
-The same pattern shows up for all three CNNs:
+The same pattern shows up for every CNN:
 
 - VGG16 predicts *Baby Care* for 10 of the 30 Home Furnishing images and 7 of the 30 Home Decor images. Almost half of its errors land in that one column.
 - ConvNeXt A1's most common mistake is Home Furnishing ↔ Baby Care (7 of its 29 errors), followed by Home Decor leaking into Baby Care, Kitchen and Beauty.
@@ -100,13 +99,23 @@ A3 uses a 10× smaller learning rate. It learns slowly but steadily, and its val
 
 The best VGG16 run plateaus at about 75 to 78% validation accuracy within 5 epochs. (The plotting library labels the validation curve "Test".)
 
-## The SIFT number is a bug
+### SIFT + bag of visual words
 
-The SIFT pipeline lands at 16.2%, which is random guessing for 7 balanced classes. It's at chance for every vocabulary size tried (12.9% to 16.2%), and the t-SNE clustering of the same features gives an ARI of 0.007.
+<p align="center">
+  <img src="plots/sift/sift_confusion_matrix_test.png" alt="SIFT + BoVW confusion matrix on the test set" width="60%">
+</p>
 
-The cause is in `notebooks/01_sift_bovw.ipynb`. The SIFT features are computed in the order of `os.listdir()` on the image folder, but the labels are taken in the row order of the CSV (`y = data['label']`). Those two orders don't match, so each image's histogram gets paired with another image's label. The SIFT figures in `plots/sift/` (except the sample grid) come from that misaligned run.
+SIFT reaches 39.5% on the test set with a 400-word vocabulary picked on the validation set. Validation accuracy is flat between 200 and 800 words (37 to 38%, see [`sift_accuracy_vs_vocab_size.png`](plots/sift/sift_accuracy_vs_vocab_size.png)), so the vocabulary size isn't what's holding it back.
 
-Fixing it means building the features from `data['image_url']` in CSV order and re-running the notebook. Until then, treat the SIFT row as missing. I'd still expect SIFT to land far below the CNNs, but the exact gap is unknown.
+The confusion matrix shows what a bag of keypoints can't see:
+
+- **Watches**, which every CNN gets right 29 or 30 times out of 30, is right only 9 times. A bag of visual words throws away where each keypoint is, so the global shape ("a round thing with a strap") is gone. What's left (local gradients around digits, logos and edges) looks a lot like any other product.
+- **Computers** works as a default answer: 64 test images are predicted as Computers, but only 19 of them are.
+- **Beauty and Personal Care** does best (17 of 30). My guess is that bottles and boxes covered in printed text and logos give SIFT exactly the kind of local detail it's good at.
+
+The unsupervised view agrees: clustering a t-SNE projection of the SIFT histograms gives an adjusted Rand index of 0.06 against the true classes, compared with 0.40 for VGG16 features in notebook 02.
+
+*Note:* an earlier version of notebook 01 computed the features in `os.listdir()` order but took the labels in CSV order. Each image's histogram got paired with another image's label, and accuracy dropped to about chance level (16%). That's fixed now. SIFT also uses the same train/validation/test split as the CNNs, and its vocabulary is learned on training images only.
 
 ## Setup
 
@@ -120,12 +129,12 @@ The [Flipkart e-commerce sample](https://s3-eu-west-1.amazonaws.com/static.oc-st
 
 The 7 classes are Baby Care, Beauty and Personal Care, Computers, Home Decor and Festive Needs, Home Furnishing, Kitchen and Dining, and Watches. Backgrounds are mostly white, but framing, scale and the number of items per photo vary a lot, and a few images are very large (one is over 90 megapixels).
 
-Split used by both CNN notebooks:
+Split used by all three notebooks (same split code, so the 210 test images are identical):
 
 | Split | Images | How |
 | --- | --- | --- |
 | Train | 630 | the other 75% of the 840 non-test images |
-| Validation | 210 | 25% of the 840 non-test images (`validation_split=0.25`, seed 42) |
+| Validation | 210 | 25% of the 840 non-test images, seed 42 (Keras' `validation_split` for the CNNs, a stratified `train_test_split` for SIFT) |
 | Test | 210 | stratified 20% of the full set (seed 42), 30 per class |
 
 All images are resized to 224 × 224.
@@ -134,7 +143,7 @@ All images are resized to 224 × 224.
 
 All CNN models use the same head on top of the frozen backbone: `GlobalAveragePooling2D → Dense(256, ReLU) → Dropout(0.5) → Dense(7, softmax)`, trained with categorical cross-entropy and early stopping on validation loss.
 
-**SIFT + BoVW** (notebook 01): up to 500 SIFT keypoints per histogram-equalized grayscale image, a `MiniBatchKMeans` vocabulary with K ∈ {50, 100, 200, 400, 800}, normalized visual-word histograms, and logistic regression on an 80/20 split.
+**SIFT + BoVW** (notebook 01): up to 500 SIFT keypoints per histogram-equalized grayscale image, a `MiniBatchKMeans` vocabulary learned on the training images only, normalized visual-word histograms, and logistic regression trained on the 630 training images. The vocabulary size K ∈ {50, 100, 200, 400, 800} is picked on validation (K = 400).
 
 **VGG16** (notebook 02): four runs with different input pipelines. All four are reported here because the setup clearly mattered:
 
@@ -177,17 +186,14 @@ ConvNeXt is a ResNet modernised step by step with design choices borrowed from v
 
 These are the things I'd fix before trusting the numbers to the last point:
 
-- **SIFT is broken** (see above).
 - **The VGG16 number isn't stable.** `model.evaluate()` on the best run gives 79.0%, but re-predicting the same model at the end of notebook 02 gives 75.7%, and I haven't tracked down what changed between the two cells. Either way, ConvNeXt leads by 11 to 14 points.
 - **VGG16 may be slightly handicapped.** Its best run feeds it inputs scaled to [−1, 1] instead of the mean-subtracted BGR input it was trained on. A run with the correct `preprocess_input`, augmentation and Adam is missing.
 - **Model selection used the test set.** Both the "best of 4" VGG16 run and the "best" ConvNeXt variant were picked by test accuracy. On validation the three ConvNeXt variants are tied at about 90%.
 - **One seed per run.** The A1/A2/A3 differences in particular are within run-to-run noise.
 - **A1 vs A2 changes two things at once** (augmentation added and L2 removed), so the 3.8-point difference can't be credited to augmentation alone.
-- **The SIFT notebook uses its own random split** of all 1,050 images, so its test set differs from the CNNs' test set.
 
 ## Next steps
 
-- Fix and re-run the SIFT notebook, ideally on the same test split as the CNNs.
 - Re-run VGG16 with its proper preprocessing plus augmentation and Adam.
 - Repeat the ConvNeXt runs over 3 to 5 seeds and select on validation, not test.
 - Fine-tune the last ConvNeXt stage with a small learning rate. That's the experiment most likely to move the number, now that the frozen-backbone ceiling looks like about 90%.
@@ -213,7 +219,7 @@ The dataset (`data/`), the per-class image folders (`images/`) and the trained w
 
 ## Running it
 
-1. Install the dependencies (Python 3.12 was used):
+1. Install the dependencies (Python 3.12+):
 
    ```bash
    pip install -r requirements.txt
@@ -221,8 +227,8 @@ The dataset (`data/`), the per-class image folders (`images/`) and the trained w
 
 2. Download the dataset from the link above and unzip it so you have `data/Flipkart/Images/` and `data/Flipkart/flipkart_com-ecommerce_sample_1050.csv`.
 3. Build the `images/train/<class>/` and `images/test/<class>/` folders used by notebooks 02 and 03. Notebook 02 makes the 840/210 split and has two commented-out cells (under "Approche nouvelle par Dataset") that copy the images into those folders. Run them once, adjusting the paths in those cells to where you put the data.
-4. Check the path cell at the top of each notebook. Notebooks 01 and 03 were run on Google Colab and read from `drive/MyDrive/comparative-study-sift-vs-deep-models/...`. Notebook 02 was run locally with paths relative to `notebooks/`.
-5. Run the notebooks in order. A GPU is recommended for 02 and 03; extracting the SIFT features in 01 takes about 5 minutes on CPU.
+4. Check the path cell at the top of each notebook. Notebook 01 works both on Google Colab and locally (from `notebooks/`). Notebook 03 was run on Colab and reads from `drive/MyDrive/comparative-study-sift-vs-deep-models/...`. Notebook 02 was run locally with paths relative to `notebooks/`.
+5. Run the notebooks in order. A GPU is recommended for 02 and 03; notebook 01 runs on CPU in about 10 minutes.
 
 ## References
 
