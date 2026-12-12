@@ -1,6 +1,10 @@
-pandas
+# Notebooks 02 and 03 were run with Python 3.12 and TensorFlow 2.19 (Keras 3);
+# notebook 01 was last run with Python 3.13 and OpenCV 5.1.
 numpy
+pandas
 matplotlib
-scikit-learn
 seaborn
-opencv-python
+scikit-learn
+opencv-python>=4.4  # cv2.SIFT_create is in the main package since 4.4
+tensorflow>=2.16
+plot-keras-history  # training curves in notebook 02

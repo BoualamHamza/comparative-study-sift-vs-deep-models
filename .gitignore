@@ -1,6 +1,18 @@
-venv
-
-images/
+# Data and generated artifacts (too large for the repo, see README)
 data/
-methodologie.md
+images/
 models/
+*.h5
+*.keras
+
+# Local notes
+methodologie.md
+
+# Python / Jupyter
+venv/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
